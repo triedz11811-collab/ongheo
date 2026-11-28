@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Ống Heo May Mắn</title>
+<style>
+:root{--bg:#101827;--panel:#19263a;--text:#f4f7fb;--muted:#aab7ca;--gold:#ffd166;--green:#4dffb5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#263c5b,#101827 58%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+main{max-width:1050px;margin:auto}
+header{text-align:center;margin:8px 0 22px}
+h1{margin:0;font-size:clamp(27px,5vw,42px)} header p{color:var(--muted);margin:8px 0}
+.layout{display:grid;grid-template-columns:minmax(280px,1.1fr) minmax(260px,.9fr);gap:22px;align-items:start}
+.panel{background:linear-gradient(145deg,#1c2b42,#152033);border:1px solid #34445e;border-radius:22px;padding:18px;box-shadow:0 16px 40px #0005}
+.wheel-wrap{width:min(88vw,520px);aspect-ratio:1;margin:4px auto 16px;position:relative;border-radius:50%;padding:9px;background:#28364b;box-shadow:0 0 0 5px #0b1320,0 12px 35px #0008;transition:box-shadow .3s}
+.wheel-wrap.boost{box-shadow:0 0 0 5px #0b1320,0 0 14px 8px #39ffad,0 0 38px 17px #00d98a,0 12px 35px #0008}
+canvas{display:block;width:100%;height:100%;border-radius:50%}
+.pointer{position:absolute;z-index:2;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:34px solid #fff;filter:drop-shadow(0 3px 3px #0009)}
+.spin{display:block;margin:0 auto;background:linear-gradient(135deg,#ffe08a,#ffad33);color:#392407;font-weight:900;font-size:19px;border:0;border-radius:999px;padding:15px 42px;box-shadow:0 7px 0 #a96616;cursor:pointer}
+.spin:disabled{opacity:.55;cursor:not-allowed}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin:13px 0 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:#101a2a;border-radius:14px;padding:12px}
+.stat small{display:block;color:var(--muted)}.stat strong{font-size:21px}
+h2{font-size:19px;margin:0 0 13px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+.legend-item{display:flex;align-items:center;gap:8px;background:#101a2a;padding:9px;border-radius:11px;font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.history{max-height:370px;overflow:auto}
+.entry{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid #34445e;font-size:14px}
+.entry small{display:block;color:var(--muted);margin-top:3px}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.secondary{border:1px solid #53647e;background:#26364d;color:#fff;padding:9px 13px;border-radius:10px;cursor:pointer}
+.note{color:var(--muted);font-size:12px;line-height:1.5;margin-top:14px}
+.overlay{position:fixed;inset:0;background:#050b16c9;display:none;place-items:center;padding:18px;z-index:10}
+.overlay.show{display:grid}
+.celebrate{width:min(440px,100%);text-align:center;padding:28px 22px;border-radius:24px;background:linear-gradient(145deg,#263b5b,#15243a);border:1px solid #7186a7;box-shadow:0 0 50px #0009;animation:pop .35s ease-out}
+.celebrate.big{border-color:#ffd166;box-shadow:0 0 24px #ffcf5c99,0 0 75px #ff9e2c55;animation:pop .35s ease-out,glow 1.2s infinite alternate}
+.emoji{font-size:54px}.prize{font-size:36px;font-weight:950;color:#ffe08a;margin:8px}
+.message{color:#d8e2f0;margin:8px 0 18px}
+@keyframes pop{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.3)}}
+@media(max-width:760px){body{padding:14px}.layout{grid-template-columns:1fr}.panel{padding:14px}.wheel-wrap{width:min(88vw,460px)}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🐷 Ống Heo May Mắn</h1><p>Mỗi ngày một lượt quay – tích lũy niềm vui và tiền tiết kiệm!</p></header>
+<div class="layout">
+<section class="panel">
+  <div class="wheel-wrap" id="wheelWrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Vòng quay phần thưởng"></canvas></div>
+  <button class="spin" id="spinBtn">QUAY NGAY</button>
+  <p class="hint" id="hint">Chúc bạn may mắn hôm nay ✨</p>
+  <div class="stats">
+    <div class="stat"><small>Tổng tiền bỏ ống heo</small><strong id="total">0đ</strong></div>
+    <div class="stat"><small>Số lượt quay</small><strong id="count">0</strong></div>
+  </div>
+</section>
+<section class="panel">
+  <h2>🎯 Tỷ lệ & phần thưởng</h2>
+  <div class="legend" id="legend"></div>
+  <h2>📜 Lịch sử quay</h2>
+  <div class="history" id="history"><div class="empty">Chưa có lượt quay nào. Thử vận may nhé!</div></div>
+  <div class="actions"><button class="secondary" id="exportBtn">Tải lịch sử CSV</button><button class="secondary" id="resetBtn">Xóa lịch sử</button></div>
+  <p class="note">Tỷ lệ cố định: 10k 33% · 20k 22% · 50k 16% · 100k 9% · 200k 7% · 500k 3% · X2 lượt kế tiếp 10%. Dữ liệu được lưu trên trình duyệt của thiết bị này.</p>
+</section>
+</div>
+</main>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="celebrate" id="celebrate">
+    <div class="emoji" id="resultEmoji">🎉</div>
+    <div id="resultTitle">Chúc mừng!</div>
+    <div class="prize" id="resultPrize"></div>
+    <div class="message" id="resultMessage"></div>
+    <button class="spin" id="closeBtn">Tuyệt vời!</button>
+  </div>
+</div>
+<script>
+const prizes=[
+ {label:'10.000đ',amount:10000,p:33,color:'#3b82f6'},
+ {label:'20.000đ',amount:20000,p:22,color:'#8b5cf6'},
+ {label:'50.000đ',amount:50000,p:16,color:'#ec4899'},
+ {label:'100.000đ',amount:100000,p:9,color:'#f97316'},
+ {label:'200.000đ',amount:200000,p:7,color:'#eab308'},
+ {label:'500.000đ',amount:500000,p:3,color:'#ef4444'},
+ {label:'X2 lượt sau',amount:0,p:10,color:'#14b8a6',x2:true}
+];
+const $=id=>document.getElementById(id);
+const canvas=$('wheel'),ctx=canvas.getContext('2d');
+const totalWeight=prizes.reduce((s,x)=>s+x.p,0), slice=Math.PI*2/totalWeight;
+let rotation=0,spinning=false,boostNext=false;
+const KEY='piggyWheel_v1';
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{history:[],total:0,boost:false}}catch{return {history:[],total:0,boost:false}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function money(n){return n.toLocaleString('vi-VN')+'đ'}
+function draw(){
+ const r=canvas.width/2,cx=r,cy=r;ctx.clearRect(0,0,900,900);
+ let a=-Math.PI/2;
+ prizes.forEach((pr,i)=>{
+  const b=a+pr.p*slice;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r-8,a,b);ctx.closePath();ctx.fillStyle=pr.color;ctx.fill();
+  ctx.strokeStyle='#fff9';ctx.lineWidth=4;ctx.stroke();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate((a+b)/2);
+  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='bold 36px system-ui';ctx.shadowColor='#0008';ctx.shadowBlur=5;
+  ctx.fillText(pr.label,r-38,13);ctx.restore();a=b;
+ });
+ ctx.beginPath();ctx.arc(cx,cy,92,0,Math.PI*2);ctx.fillStyle='#101827';ctx.fill();ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.stroke();
+ ctx.fillStyle='#ffe08a';ctx.font='bold 36px system-ui';ctx.textAlign='center';ctx.fillText('🐷',cx,cy+13);
+}
+function render(){
+ $('total').textContent=money(data.total);$('count').textContent=data.history.length;
+ $('history').innerHTML=data.history.length?data.history.map((h,i)=>`<div class="entry"><div><strong>${h.result}</strong><small>${h.time}${h.note?' · '+h.note:''}</small></div><strong>${h.saved?money(h.saved):'X2'}</strong></div>`).join(''):'<div class="empty">Chưa có lượt quay nào. Thử vận may nhé!</div>';
+ $('legend').innerHTML=prizes.map(p=>`<div class="legend-item"><span class="dot" style="background:${p.color}"></span><span>${p.label} <b>— ${p.p}%</b></span></div>`).join('');
+ $('wheelWrap').classList.toggle('boost',!!data.boost);
+ $('hint').textContent=data.boost?'⚡ X2 đang kích hoạt: lượt quay này sẽ được nhân đôi!':'Chúc bạn may mắn hôm nay ✨';
+}
+function pick(){
+ let n=Math.random()*totalWeight;
+ for(let i=0;i<prizes.length;i++){n-=prizes[i].p;if(n<0)return i}
+ return prizes.length-1;
+}
+function showResult(prize,saved,wasBoost){
+ const big=!prize.x2&&[100000,200000,500000].includes(prize.amount);
+ $('celebrate').classList.toggle('big',big);
+ $('resultEmoji').textContent=prize.x2?'⚡':prize.amount===500000?'🏆':big?'🎊':'🎉';
+ $('resultTitle').textContent=prize.x2?'BẠN TRÚNG Ô ĐẶC BIỆT!':big?'CHÚC MỪNG GIẢI LỚN!':'CHÚC MỪNG BẠN!';
+ $('resultPrize').textContent=prize.x2?'X2 LƯỢT TIẾP THEO':money(saved);
+ $('resultMessage').textContent=prize.x2?'Lượt quay kế tiếp sẽ được nhân đôi phần thưởng tiền!':`Hãy bỏ ${money(saved)} vào ống heo nhé!`+(wasBoost?' (Đã áp dụng X2)':'');
+ $('overlay').classList.add('show');
+}
+function spin(){
+ if(spinning)return;
+ spinning=true;$('spinBtn').disabled=true;
+ const wasBoost=!!data.boost;
+ const index=pick(),prize=prizes[index];
+
+ // Segment geometry MUST match draw(): first segment starts at -PI/2
+ // and each segment advances clockwise by its probability share.
+ let segmentStart=-Math.PI/2;
+ for(let i=0;i<index;i++) segmentStart += prizes[i].p*slice;
+ const selectedCenter=segmentStart + prize.p*slice/2;
+
+ // The fixed pointer is at the top (-PI/2). CSS rotate() turns the
+ // canvas clockwise, so the selected center must finish at that angle.
+ const fullTurn=Math.PI*2;
+ const normalize=a=>((a%fullTurn)+fullTurn)%fullTurn;
+ const desiredRotation=normalize(-Math.PI/2-selectedCenter);
+ const currentRotation=normalize(rotation);
+ const forwardDelta=normalize(desiredRotation-currentRotation);
+ const extraTurns=6+Math.floor(Math.random()*3);
+ const from=rotation;
+ const to=rotation+forwardDelta+fullTurn*extraTurns;
+ const duration=4800,startTime=performance.now();
+
+ function frame(now){
+  const t=Math.min(1,(now-startTime)/duration);
+  const ease=1-Math.pow(1-t,5);
+  rotation=from+(to-from)*ease;
+  canvas.style.transform=`rotate(${rotation}rad)`;
+  if(t<1){requestAnimationFrame(frame);return}
+
+  // Snap to the exact mathematically aligned final angle.
+  rotation=desiredRotation;
+  canvas.style.transform=`rotate(${rotation}rad)`;
+
+  let saved=0;
+  if(prize.x2){data.boost=true}
+  else {saved=prize.amount*(wasBoost?2:1);data.total+=saved;data.boost=false}
+
+  const nowText=new Date().toLocaleString('vi-VN');
+  data.history.unshift({result:prize.label,saved,time:nowText,note:wasBoost?'Đã nhân đôi X2':''});
+  save();render();showResult(prize,saved,wasBoost);
+  spinning=false;$('spinBtn').disabled=false;
+ }
+ requestAnimationFrame(frame);
+}
+$('spinBtn').addEventListener('click',spin);
+$('closeBtn').addEventListener('click',()=>$('overlay').classList.remove('show'));
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))$('overlay').classList.remove('show')});
+$('resetBtn').addEventListener('click',()=>{
+ if(!confirm('Bạn có chắc muốn xóa toàn bộ lịch sử và tổng tiền tiết kiệm?'))return;
+ data={history:[],total:0,boost:false};save();render();rotation=0;canvas.style.transform='rotate(0rad)';
+});
+$('exportBtn').addEventListener('click',()=>{
+ const rows=[['Thời gian','Kết quả','Tiền bỏ ống','Ghi chú'],...data.history.map(h=>[h.time,h.result,h.saved,h.note||''])];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='lich-su-vong-quay.csv';a.click();URL.revokeObjectURL(url);
+});
+draw();render();
+</script>
+</body>
+  </html>
